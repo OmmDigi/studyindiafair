@@ -37,7 +37,21 @@ export function EnquiriesPage() {
   const [page, setPage] = useState(1)
   const [deleting, setDeleting] = useState<Enquiry | null>(null)
   const [viewing, setViewing] = useState<Enquiry | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [exporting, setExporting] = useState(false)
+
+  const openView = (enquiry: Enquiry) => {
+    setExpanded(new Set())
+    setViewing(enquiry)
+  }
+
+  const toggleExpanded = (key: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
 
   const filter = { search: search.trim() || undefined, from: from || undefined, to: to || undefined }
   const params = { ...filter, page, limit: LIMIT }
@@ -181,7 +195,7 @@ export function EnquiriesPage() {
                     {new Date(e.created_at).toLocaleString()}
                   </TableCell>
                   <TableCell className="space-x-1 whitespace-nowrap text-right align-top">
-                    <Button size="icon-sm" variant="ghost" title="View details" onClick={() => setViewing(e)}>
+                    <Button size="icon-sm" variant="ghost" title="View details" onClick={() => openView(e)}>
                       <Eye />
                     </Button>
                     {can('delete') && (
@@ -210,13 +224,13 @@ export function EnquiriesPage() {
       </div>
 
       <Dialog open={!!viewing} onOpenChange={(open) => !open && setViewing(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Enquiry Details</DialogTitle>
             <DialogDescription>Submitted {viewed && new Date(viewed.created_at).toLocaleString()}</DialogDescription>
           </DialogHeader>
           {viewed && (
-            <dl className="max-h-[60vh] divide-y overflow-y-auto rounded-md border text-sm">
+            <dl className="divide-y rounded-md border text-sm">
               {[
                 ['Name', viewed.name] as const,
                 ['Phone', viewed.phone] as const,
@@ -224,7 +238,13 @@ export function EnquiriesPage() {
               ].map(([label, value]) => (
                 <div key={label} className="grid grid-cols-3 gap-2 px-3 py-2">
                   <dt className="font-medium capitalize">{label}</dt>
-                  <dd className="col-span-2 whitespace-pre-wrap break-words text-muted-foreground">
+                  <dd
+                    title={expanded.has(label) ? 'Click to collapse' : 'Click to expand'}
+                    onClick={() => toggleExpanded(label)}
+                    className={`col-span-2 cursor-pointer whitespace-pre-wrap break-words text-muted-foreground ${
+                      expanded.has(label) ? 'line-clamp-none' : 'line-clamp-2'
+                    }`}
+                  >
                     {typeof value === 'object' && value !== null ? JSON.stringify(value, null, 2) : formatValue(value) || '-'}
                   </dd>
                 </div>
@@ -266,7 +286,7 @@ export function EnquiriesPage() {
                 )}
               </div>
               {viewed.webhooks.length > 0 ? (
-                <ul className="max-h-[30vh] divide-y overflow-y-auto rounded-md border text-sm">
+                <ul className="divide-y rounded-md border text-sm">
                   {viewed.webhooks.map((w) => (
                     <li key={w.id} className="space-y-0.5 px-3 py-2">
                       <div className="flex items-center justify-between gap-2">

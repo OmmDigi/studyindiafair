@@ -49,6 +49,16 @@ const getCountryCode = (slug: string): string => {
   return "in";
 };
 
+const splitDateTime = (raw?: string) => {
+  const text = (raw || "").trim();
+  const idx = text.search(/\btime\s*:/i);
+  if (idx < 0) return { date: text, time: "" };
+  return {
+    date: text.slice(0, idx).replace(/[\s;,|-]+$/, ""),
+    time: text.slice(idx).trim(),
+  };
+};
+
 export default function EventDetailsPage() {
   const { slug } = useParams();
   const { data: event, isLoading } = useUpcomingEvent(slug as string);
@@ -57,6 +67,7 @@ export default function EventDetailsPage() {
   const [phone, setPhone] = useState<string>("");
   const [city, setCity] = useState<string>("");
   const [course, setCourse] = useState<string>("");
+  const [venueIndex, setVenueIndex] = useState<string>("");
   const [agreed, setAgreed] = useState<boolean>(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -67,6 +78,16 @@ export default function EventDetailsPage() {
   const recaptchaContainerRef = useRef<HTMLDivElement>(null);
   const recaptchaWidgetId = useRef<number | null>(null);
   console.log("event", event);
+
+  const venues = (
+    (event?.schedules || []) as { date?: string; location?: string }[]
+  ).filter((s): s is { date?: string; location: string } =>
+    Boolean(s?.location?.trim()),
+  );
+  const selectedVenueIndex =
+    venueIndex !== "" ? venueIndex : venues.length === 1 ? "0" : "";
+  const selectedVenue =
+    selectedVenueIndex === "" ? undefined : venues[Number(selectedVenueIndex)];
 
   const siteKey =
     process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ||
@@ -210,6 +231,7 @@ export default function EventDetailsPage() {
         setPhone("");
         setCity("");
         setCourse("");
+        setVenueIndex("");
         setAgreed(false);
         setCaptchaToken(null);
         setErrors({});
@@ -251,6 +273,10 @@ export default function EventDetailsPage() {
 
     if (!course.trim()) {
       newErrors.course = "Please select a course of interest";
+    }
+
+    if (venues.length > 0 && !selectedVenue) {
+      newErrors.venue = "Please select a venue";
     }
 
     return newErrors;
@@ -302,6 +328,10 @@ export default function EventDetailsPage() {
       phone: phone.trim(),
       city: city.trim(),
       course: course.trim(),
+      ...(selectedVenue && {
+        venue: selectedVenue.location.trim(),
+        ...splitDateTime(selectedVenue.date),
+      }),
       agree: agreed,
       recaptchaToken: captchaToken,
     };
@@ -334,21 +364,13 @@ export default function EventDetailsPage() {
   }
 
   // Extract and combine all schedules if there are multiple
-  const displayDate =
-    event.schedules && event.schedules.length > 0
-      ? event.schedules
-          .map((s: any) => s.date)
-          .filter(Boolean)
-          .join(", ")
-      : "TBD";
-
-  const displayLocation =
-    event.schedules && event.schedules.length > 0
-      ? event.schedules
-          .map((s: any) => s.location)
-          .filter(Boolean)
-          .join(", ")
-      : "Venue TBD";
+  const scheduleList = (
+    (event.schedules || []) as { date?: string; location?: string }[]
+  ).filter((s) => s?.date?.trim() || s?.location?.trim());
+  const bannerSchedules =
+    scheduleList.length > 0
+      ? scheduleList
+      : [{ date: "TBD", location: "Venue TBD" }];
   const desktopBannerImage = event.banner_images?.[0]?.path
     ? `${process.env.NEXT_PUBLIC_UPLOAD_API_BASE_URL || ""}${event.banner_images[0].path}`
     : event.images?.[0]?.path
@@ -363,7 +385,7 @@ export default function EventDetailsPage() {
     <div className="min-h-screen bg-white font-sans text-gray-800">
       <ClientSeo slug={slug} />
       {/* Hero Banner Section */}
-      <div className="relative w-full h-[400px] md:h-[450px]">
+      <div className="relative w-full min-h-[400px] md:min-h-[450px] flex flex-col">
         {/* Background Image: Mobile uses event.images, Desktop (md+) uses event.banner_images */}
         <div
           className="md:hidden absolute inset-0 bg-cover bg-center"
@@ -384,12 +406,12 @@ export default function EventDetailsPage() {
         </div>
 
         {/* Banner Content */}
-        <div className="container mx-auto px-4 lg:px-8 max-w-7xl h-full flex flex-col justify-start md:justify-center relative z-10">
+        <div className="container mx-auto px-4 lg:px-8 max-w-7xl flex-1 pb-6 flex flex-col justify-start md:justify-center relative z-10">
           <div className="max-w-3xl mt-4">
             {/* <p className="text-sm md:text-base font-semibold tracking-wider uppercase text-gray-700 mb-1">
               STUDY IN INDIA EDUCATION FAIR
             </p> */}
-            <h1 className="text-6xl md:text-[5.5rem] leading-none   font-bold mb-3 uppercase text-[#002B5B]">
+            <h1 className="text-6xl md:text-[5.5rem] leading-none   font-bold mb-5 uppercase text-[#002B5B]">
               {event.name}
             </h1>
             {/* <p className="text-lg md:text-xl font-medium tracking-wide uppercase text-[#004B87] mb-10">
@@ -397,23 +419,44 @@ export default function EventDetailsPage() {
             </p> */}
 
             {/* Schedule Info (Inline) */}
-            <div className="flex flex-wrap gap-2 md:gap-2 items-end text-sm md:text-base">
-              <div className="flex items-center gap-3">
-                <CalendarDaysIcon className=" w-8 h-8 md:w-10 md:h-10 text-[#f96d2b]" />
-                <div className="leading-tight">
-                  <div className="font-bold text-[#002B5B] whitespace-pre-wrap">
-                    {displayDate}
+            <div
+              className={`grid gap-2 md:gap-3 ${
+                bannerSchedules.length > 1 ? "md:grid-cols-2" : "max-w-md"
+              }`}
+            >
+              {bannerSchedules.map((s, i) => {
+                const location = (s.location || "").trim();
+                const { date, time } = splitDateTime(s.date);
+                return (
+                  <div
+                    key={i}
+                    className="rounded-md border border-white/70 border-l-4 border-l-[#f96d2b] bg-white/80 backdrop-blur-sm shadow-sm px-3 py-2 space-y-1 text-xs md:text-sm text-gray-700"
+                  >
+                    {location && (
+                      <div className="flex items-start gap-2">
+                        <MapPinIcon className="w-4 h-4 shrink-0 mt-0.5 text-[#f96d2b]" />
+                        <span className="font-bold text-[#002B5B]">
+                          {location}
+                        </span>
+                      </div>
+                    )}
+                    {date && (
+                      <div className="flex items-start gap-2">
+                        <CalendarDaysIcon className="w-4 h-4 shrink-0 mt-0.5 text-[#f96d2b]" />
+                        <span className="font-semibold text-[#002B5B]">
+                          {date}
+                        </span>
+                      </div>
+                    )}
+                    {time && (
+                      <div className="flex items-start gap-2">
+                        <ClockIcon className="w-4 h-4 shrink-0 mt-0.5 text-[#f96d2b]" />
+                        <span>{time}</span>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <MapPinIcon className="w-8 h-8 md:w-10 md:h-10 text-[#f96d2b]" />
-                <div className="leading-tight">
-                  <div className="font-bold text-[#002B5B] whitespace-pre-wrap">
-                    {displayLocation}
-                  </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -606,6 +649,46 @@ export default function EventDetailsPage() {
                   )}
                 </div>
               </div>
+
+              {venues.length > 0 && (
+                <div>
+                  <select
+                    name="venue"
+                    value={selectedVenueIndex}
+                    onChange={(e) => {
+                      setVenueIndex(e.target.value);
+                      if (errors.venue) {
+                        setErrors((prev) => {
+                          const updated = { ...prev };
+                          delete updated.venue;
+                          return updated;
+                        });
+                      }
+                    }}
+                    className={`w-full bg-white border ${
+                      errors.venue
+                        ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                        : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${
+                      selectedVenue ? "text-gray-900" : "text-gray-500"
+                    }`}
+                  >
+                    <option value="" disabled>
+                      Select Venue*
+                    </option>
+                    {venues.map((v, i) => (
+                      <option key={i} value={String(i)}>
+                        {v.location}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.venue && (
+                    <p className="text-red-500 text-xs mt-1 font-medium">
+                      {errors.venue}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div>
                 <div className="flex items-start gap-2 pt-1 text-xs text-gray-700">
