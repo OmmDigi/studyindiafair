@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -191,16 +191,40 @@ export function EventFormDialog({ open, event, onOpenChange, onSaved }: Props) {
                 <Plus /> Add Row
               </Button>
             </div>
+            <div className="flex gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              <ul className="list-disc space-y-1 pl-4">
+                <li>
+                  Location is shown exactly as typed, e.g.{' '}
+                  <span className="font-semibold">Venue for Dhaka: KIB Convention Hall, Farmgate</span>
+                </li>
+                <li>
+                  In Date, add the time after <span className="font-semibold">Time:</span> e.g.{' '}
+                  <span className="font-semibold">Dates for Dhaka: January 2027; Time: 10 am - 5 pm</span>. The time is
+                  shown on its own row on the website and saved separately in enquiries.
+                </li>
+                <li>
+                  Without <span className="font-semibold">Time:</span> the whole text is shown as the date.
+                </li>
+                <li>Each row appears as a venue option in the visitor registration form.</li>
+              </ul>
+            </div>
             {schedules.fields.map((field, i) => (
               <div key={field.id} className="flex items-start gap-2">
                 <div className="flex-1 space-y-1">
-                  <Input placeholder="Location, e.g. New Delhi" {...register(`schedules.${i}.location`)} />
+                  <Input
+                    placeholder="e.g. Venue for Dhaka: KIB Convention Hall, Farmgate"
+                    {...register(`schedules.${i}.location`)}
+                  />
                   {errors.schedules?.[i]?.location && (
                     <p className="text-sm text-destructive">{errors.schedules[i].location.message}</p>
                   )}
                 </div>
                 <div className="flex-1 space-y-1">
-                  <Input placeholder="Date, e.g. 12-13 Oct 2026" {...register(`schedules.${i}.date`)} />
+                  <Input
+                    placeholder="e.g. Dates for Dhaka: January 2027; Time: 10 am - 5 pm"
+                    {...register(`schedules.${i}.date`)}
+                  />
                   {errors.schedules?.[i]?.date && (
                     <p className="text-sm text-destructive">{errors.schedules[i].date.message}</p>
                   )}
