@@ -599,7 +599,7 @@ export default function EventDetailsPage() {
                         });
                       }
                     }}
-                    placeholder="City*"
+                    placeholder="Your City*"
                     className={`w-full bg-white border ${
                       errors.city
                         ? "border-red-500 focus:border-red-500 focus:ring-red-500"
