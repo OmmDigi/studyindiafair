@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import React, { useState, useRef, useEffect } from "react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
-import UpcomingEvents from "@/components/home/UpcomingEvents";
+// import UpcomingEvents from "@/components/home/UpcomingEvents";
 import Counter from "@/components/Counter";
 import {
   CalendarDaysIcon,
@@ -238,7 +238,7 @@ export default function EventDetailsPage() {
         if (recaptchaWidgetId.current !== null && (window as any).grecaptcha) {
           (window as any).grecaptcha.reset(recaptchaWidgetId.current);
         }
-        router.push("/thank-you");
+        router.push(`/thank-you?ref-page=${slug}`);
       },
       onError: (error: any) => {
         console.error(error);
@@ -420,9 +420,8 @@ export default function EventDetailsPage() {
 
             {/* Schedule Info (Inline) */}
             <div
-              className={`grid gap-2 md:gap-3 ${
-                bannerSchedules.length > 1 ? "md:grid-cols-2" : "max-w-md"
-              }`}
+              className={`grid gap-2 md:gap-3 ${bannerSchedules.length > 1 ? "md:grid-cols-2" : "max-w-md"
+                }`}
             >
               {bannerSchedules.map((s, i) => {
                 const location = (s.location || "").trim();
@@ -501,11 +500,10 @@ export default function EventDetailsPage() {
                     }
                   }}
                   placeholder="Full Name*"
-                  className={`w-full bg-white border ${
-                    errors.name
+                  className={`w-full bg-white border ${errors.name
                       ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                       : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                  } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
+                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
                 />
                 {errors.name && (
                   <p className="text-red-500 text-xs mt-1 font-medium">
@@ -530,11 +528,10 @@ export default function EventDetailsPage() {
                     }
                   }}
                   placeholder="Email Address*"
-                  className={`w-full bg-white border ${
-                    errors.email
+                  className={`w-full bg-white border ${errors.email
                       ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                       : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                  } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
+                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
                 />
                 {errors.email && (
                   <p className="text-red-500 text-xs mt-1 font-medium">
@@ -600,11 +597,10 @@ export default function EventDetailsPage() {
                       }
                     }}
                     placeholder="Your City*"
-                    className={`w-full bg-white border ${
-                      errors.city
+                    className={`w-full bg-white border ${errors.city
                         ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                         : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
+                      } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1`}
                   />
                   {errors.city && (
                     <p className="text-red-500 text-xs mt-1 font-medium">
@@ -627,13 +623,11 @@ export default function EventDetailsPage() {
                         });
                       }
                     }}
-                    className={`w-full bg-white border ${
-                      errors.course
+                    className={`w-full bg-white border ${errors.course
                         ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                         : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${
-                      course ? "text-gray-900" : "text-gray-500"
-                    }`}
+                      } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${course ? "text-gray-900" : "text-gray-500"
+                      }`}
                   >
                     <option value="" disabled>
                       Course of Interest*
@@ -665,13 +659,11 @@ export default function EventDetailsPage() {
                         });
                       }
                     }}
-                    className={`w-full bg-white border ${
-                      errors.venue
+                    className={`w-full bg-white border ${errors.venue
                         ? "border-red-500 focus:border-red-500 focus:ring-red-500"
                         : "border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${
-                      selectedVenue ? "text-gray-900" : "text-gray-500"
-                    }`}
+                      } rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${selectedVenue ? "text-gray-900" : "text-gray-500"
+                      }`}
                   >
                     <option value="" disabled>
                       Select Venue*
@@ -968,7 +960,7 @@ export default function EventDetailsPage() {
                 {event.past_edition.heading || "Past Edition at a Glance"}
               </h2>
               {event.past_edition.description?.blocks &&
-              event.past_edition.description.blocks.length > 0 ? (
+                event.past_edition.description.blocks.length > 0 ? (
                 <div
                   className="text-gray-700 mb-8 max-w-4xl text-[15px]"
                   dangerouslySetInnerHTML={{
